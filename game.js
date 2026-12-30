@@ -727,6 +727,7 @@
     8: '0E11110E11110E', 9: '0E11110F01020C',
     '.': '00000000000C0C', '!': '04040404040004', '+': '0004041F040400', ':': '000C0C000C0C00',
     '/': '01010204081010', '-': '0000001F000000', "'": '04040800000000',
+    t: '08081C08080906', e: '00000E111F100E', f: '0609081C080808', // for the name tag
     '^': '040E1504040404', _: '04040404150E04', // drawn as up and down arrows
   };
 
@@ -1136,7 +1137,7 @@
       // Stars caught close together share one label: +10, +20, +30.
       const recent = g.popups[g.popups.length - 1];
       if (recent && recent.age < 0.4) Object.assign(recent, { points: recent.points + STAR_POINTS, x: s.x, age: 0 });
-      else g.popups.push({ x: s.x, y: me.y - 4, age: 0, points: STAR_POINTS });
+      else g.popups.push({ x: s.x, y: me.y - 18, age: 0, points: STAR_POINTS });
       puff(s.x, s.y, 7, ['#ffd52e', '#fffbe0', '#f79a1c'], 60, 50);
       return false;
     });
@@ -1194,6 +1195,29 @@
     return ATEF.run[Math.floor(g.stride) % 4];
   }
 
+  // A label that follows Atef. It is not part of his drawing, so it can never
+  // cause a hit. While he ducks it hangs over his back, below the hawks.
+  const NAME = 'Atef';
+  function drawNameTag(me) {
+    const w = textWidth(NAME) + 6;
+    let x = ATEF_X + 1 - Math.floor(w / 2);
+    let y = me.y - 9;
+    let tip = ATEF_X;
+    if (me.art === ATEF.over) {
+      y += 12; // he is sitting down
+    } else if (ATEF.duck.includes(me.art)) {
+      x = ATEF_X - 6 - w;
+      y = GROUND - 29;
+      tip = ATEF_X - 11;
+    }
+    ctx.fillStyle = '#2b1b2e';
+    ctx.fillRect(x + 1, y, w - 2, 11);
+    ctx.fillRect(x, y + 1, w, 9);
+    ctx.fillRect(tip - 1, y + 11, 3, 1);
+    ctx.fillRect(tip, y + 12, 1, 1);
+    drawText(NAME, x + 3, y + 2, { color: '#ffcf3f' });
+  }
+
   function drawActors() {
     const g = game;
     const camera = Math.floor(g.distance);
@@ -1213,6 +1237,7 @@
     ctx.fillRect(ATEF_X - 9 + shrink, GROUND + 1, 20 - shrink * 2, 2);
 
     const me = atefAt();
+    if (state !== 'over') drawNameTag(me);
     ctx.drawImage(me.art, me.x, me.y);
 
     g.obstacles.filter((o) => o.type.flies).forEach((o) => {
@@ -1221,6 +1246,8 @@
         ctx.fillRect(x + 6, GROUND + 1, 16, 1);
       });
     });
+
+    if (state === 'over') drawNameTag(me); // on top, so the hawk that hit him can't hide it
 
     g.dust.forEach((d) => {
       const size = d.life > d.full / 2 ? 2 : 1;
